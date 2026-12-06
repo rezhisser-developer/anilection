@@ -10,6 +10,7 @@
 #include "foldercardwidget.h"
 #include "listdropbutton.h"
 #include "syncstatuspopup.h"
+#include "statsspinner.h"
 #include "secrets.h"
 #include "shikimoriauth.h"
 #include "shikimorirates.h"
@@ -1216,6 +1217,7 @@ MainWindow::MainWindow(QWidget *parent)
                 m_statsOnlyFetch = false;
 
                 setSyncBusy(false);
+                setStatsLoading(false);
 
                 // Один повтор: Shikimori иногда отвечает 429 при частых запросах
                 if (!m_statsRetryDone)
@@ -1254,11 +1256,29 @@ MainWindow::MainWindow(QWidget *parent)
                     // коллекцию не трогаем
                     m_statsOnlyFetch = false;
 
+                    setSyncBusy(false);
+                    setStatsLoading(false);
+
+                    // Защита от неполного ответа (например, обрыв через VPN):
+                    // если раньше данных было больше — не затираем хорошее,
+                    // а один раз пробуем ещё
+                    const int fresh = rates.size();
+
+                    if (m_statsRatesReady && fresh < m_statsRates.size()
+                        && !m_statsRetryDone)
+                    {
+                        m_statsRetryDone = true;
+
+                        QTimer::singleShot(2000, this, [this]() {
+                            requestStatsFromShikimori();
+                        });
+
+                        return;
+                    }
+
                     m_statsRates = ShikimoriRates::parse(rates);
                     m_statsRatesReady = true;
                     m_statsRetryDone = false;
-
-                    setSyncBusy(false);
 
                     if (m_statsPage && m_statsPage->isVisible())
                         refreshStatistics();
@@ -3194,6 +3214,17 @@ void MainWindow::setStatsSource(bool fromShikimori)
         refreshStatistics();
 }
 
+void MainWindow::setStatsLoading(bool loading)
+{
+    if (!m_statsSpinner)
+        return;
+
+    if (loading)
+        m_statsSpinner->start();
+    else
+        m_statsSpinner->stop();
+}
+
 void MainWindow::requestStatsFromShikimori()
 {
     if (!m_auth || !m_auth->isAuthenticated())
@@ -3202,6 +3233,17 @@ void MainWindow::requestStatsFromShikimori()
     m_statsOnlyFetch = true;
 
     setSyncBusy(true);
+    setStatsLoading(true);
+
+    // Страховка: если ответ не придёт вообще, кольцо не должно крутиться вечно
+    QTimer::singleShot(20000, this, [this]() {
+        if (!m_statsOnlyFetch)
+            return;
+
+        m_statsOnlyFetch = false;
+        setSyncBusy(false);
+        setStatsLoading(false);
+    });
 
     m_auth->fetchUserAnimeList();
 }
@@ -3451,7 +3493,19 @@ QWidget *MainWindow::buildStatisticsPage()
         refreshStatistics();
     });
 
-    refreshRow->addWidget(refreshButton);
+    // Кнопка + кольцо загрузки поверх неё
+    auto *refreshWrap = new QWidget(content);
+    refreshWrap->setFixedSize(40, 40);
+
+    auto *refreshWrapLayout = new QGridLayout(refreshWrap);
+    refreshWrapLayout->setContentsMargins(4, 4, 4, 4);
+    refreshWrapLayout->addWidget(refreshButton, 0, 0);
+
+    m_statsSpinner = new StatsSpinner(refreshWrap);
+    m_statsSpinner->setGeometry(0, 0, 40, 40);
+    m_statsSpinner->hide();
+
+    refreshRow->addWidget(refreshWrap);
     refreshRow->addStretch();   // кнопка прижата к левому краю
     layout->addLayout(refreshRow);
 

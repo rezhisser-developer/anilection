@@ -80,6 +80,7 @@ class QTimer;
 class SettingsDialog;
 class ListDropButton;
 class SyncStatusPopup;
+class StatsSpinner;
 class AnimeListView;
 class CategoryWidget;
 class AnimeCardWidget;
@@ -147,6 +148,7 @@ private:
     bool m_statsOnlyFetch = false;          // запросили данные только для статистики
     bool m_statsRatesReady = false;
     bool m_statsRetryDone = false;
+    StatsSpinner *m_statsSpinner = nullptr;
     QHash<int, ShikimoriRate> m_statsRates; // данные профиля
 
     void setStatsSource(bool fromShikimori);
@@ -156,6 +158,7 @@ private:
     void showStatistics();
     void refreshStatistics();
     void updateStatsAvatar();
+    void setStatsLoading(bool loading);
     QWidget *buildStatisticsPage();
     FilterPanel *m_filterPanel  = nullptr;
 

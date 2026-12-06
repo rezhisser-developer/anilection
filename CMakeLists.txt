@@ -36,6 +36,7 @@ qt_add_executable(anilection
     multidrag.h        multidrag.cpp
     postereditor.h     postereditor.cpp
     syncstatuspopup.h  syncstatuspopup.cpp
+    statsspinner.h  statsspinner.cpp
     foldercardwidget.h foldercardwidget.cpp
     listdropbutton.h   listdropbutton.cpp
     shikimoriauth.h    shikimoriauth.cpp
