@@ -1209,22 +1209,50 @@ MainWindow::MainWindow(QWidget *parent)
     // Синхронизация: приём данных от ShikimoriAuth
     // --------------------------------------------------------
 
-    connect(m_auth, &ShikimoriAuth::animeListFailed, this,
-            [this](const QString &error) {
-                if (!m_statsOnlyFetch)
-                    return;
-
-                m_statsOnlyFetch = false;
-
+    connect(m_auth, &ShikimoriAuth::statsRatesReceived, this,
+            [this](const QJsonArray &rates) {
                 setSyncBusy(false);
                 setStatsLoading(false);
+                m_statsOnlyFetch = false;
 
-                // Один повтор: Shikimori иногда отвечает 429 при частых запросах
+                const int fresh = rates.size();
+
+                // Обрыв через VPN иногда даёт неполный ответ: не затираем
+                // хорошие данные, а один раз пробуем ещё раз
+                if (m_statsRatesReady && fresh < m_statsRates.size()
+                    && !m_statsRetryDone)
+                {
+                    m_statsRetryDone = true;
+
+                    QTimer::singleShot(2000, this, [this]() {
+                        requestStatsFromShikimori();
+                    });
+
+                    return;
+                }
+
+                if (fresh > 0)
+                {
+                    m_statsRates = ShikimoriRates::parse(rates);
+                    m_statsRatesReady = true;
+                    m_statsRetryDone = false;
+                }
+
+                if (m_statsPage && m_statsPage->isVisible())
+                    refreshStatistics();
+            });
+
+    connect(m_auth, &ShikimoriAuth::statsRatesFailed, this,
+            [this](const QString &error) {
+                setSyncBusy(false);
+                setStatsLoading(false);
+                m_statsOnlyFetch = false;
+
                 if (!m_statsRetryDone)
                 {
                     m_statsRetryDone = true;
 
-                    QTimer::singleShot(3000, this, [this]() {
+                    QTimer::singleShot(2500, this, [this]() {
                         requestStatsFromShikimori();
                     });
 
@@ -1249,39 +1277,6 @@ MainWindow::MainWindow(QWidget *parent)
                     m_syncTargetList = nullptr;
 
                     applyShikimoriRatesToList(rates, target);
-                }
-                else if (m_statsOnlyFetch)
-                {
-                    // Данные запрошены только ради статистики:
-                    // коллекцию не трогаем
-                    m_statsOnlyFetch = false;
-
-                    setSyncBusy(false);
-                    setStatsLoading(false);
-
-                    // Защита от неполного ответа (например, обрыв через VPN):
-                    // если раньше данных было больше — не затираем хорошее,
-                    // а один раз пробуем ещё
-                    const int fresh = rates.size();
-
-                    if (m_statsRatesReady && fresh < m_statsRates.size()
-                        && !m_statsRetryDone)
-                    {
-                        m_statsRetryDone = true;
-
-                        QTimer::singleShot(2000, this, [this]() {
-                            requestStatsFromShikimori();
-                        });
-
-                        return;
-                    }
-
-                    m_statsRates = ShikimoriRates::parse(rates);
-                    m_statsRatesReady = true;
-                    m_statsRetryDone = false;
-
-                    if (m_statsPage && m_statsPage->isVisible())
-                        refreshStatistics();
                 }
                 else
                 {
@@ -1406,6 +1401,7 @@ MainWindow::MainWindow(QWidget *parent)
     // а пунктирная рамка фокуса не висит на первой кнопке
     if (m_searchBox)
         m_searchBox->setFocus();
+
 
 
 
@@ -3232,7 +3228,6 @@ void MainWindow::requestStatsFromShikimori()
 
     m_statsOnlyFetch = true;
 
-    setSyncBusy(true);
     setStatsLoading(true);
 
     // Страховка: если ответ не придёт вообще, кольцо не должно крутиться вечно
@@ -3245,7 +3240,7 @@ void MainWindow::requestStatsFromShikimori()
         setStatsLoading(false);
     });
 
-    m_auth->fetchUserAnimeList();
+    m_auth->fetchStatsRates();
 }
 
 // Пересчёт статистики по данным профиля Shikimori

@@ -441,6 +441,12 @@ void ShikimoriAuth::loadTokens()
 // Загрузка списка аниме пользователя
 // ============================================================
 
+void ShikimoriAuth::fetchStatsRates()
+{
+    m_statsMode = true;
+    fetchUserAnimeList();
+}
+
 void ShikimoriAuth::fetchUserAnimeList()
 {
     if (!isAuthenticated())
@@ -602,7 +608,16 @@ void ShikimoriAuth::handleRatesReply(QNetworkReply *reply, int page)
             return;
         }
 
-        emit animeListFailed(errorString);
+        if (m_statsMode)
+        {
+            m_statsMode = false;
+            emit statsRatesFailed(errorString);
+        }
+        else
+        {
+            emit animeListFailed(errorString);
+        }
+
         return;
     }
 
@@ -639,5 +654,13 @@ void ShikimoriAuth::handleRatesReply(QNetworkReply *reply, int page)
     }
 
     // Готово
-    emit animeListReceived(m_collectedRates);
+    if (m_statsMode)
+    {
+        m_statsMode = false;
+        emit statsRatesReceived(m_collectedRates);
+    }
+    else
+    {
+        emit animeListReceived(m_collectedRates);
+    }
 }

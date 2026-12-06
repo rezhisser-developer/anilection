@@ -46,6 +46,10 @@ public:
     // ---------- API ----------
     void fetchUserAnimeList();
 
+    // То же самое, но результат пойдёт отдельным сигналом:
+    // нужно для статистики, чтобы не запускать синхронизацию
+    void fetchStatsRates();
+
 signals:
     void authenticated(const QString &username);
     void authFailed(const QString &error);
@@ -56,6 +60,8 @@ signals:
 
     void animeListReceived(const QJsonArray &rates);
     void animeListFailed(const QString &error);
+    void statsRatesReceived(const QJsonArray &rates);
+    void statsRatesFailed(const QString &error);
 
 private slots:
     void handleAuthCodeReply(QNetworkReply *reply);
@@ -105,6 +111,7 @@ private:
 
     // ---------- Состояние синхронизации ----------
     QJsonArray m_collectedRates;
+    bool m_statsMode = false;   // запрос сделан ради статистики
     int        m_nextPage = 1;
 
     // Повторяли ли запрос после обновления токена (чтобы не зациклиться)
