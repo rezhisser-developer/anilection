@@ -3280,7 +3280,7 @@ void MainWindow::refreshStatsFromRates()
                 hash[key] += 1;
         };
 
-        addCount(kinds, info.kind);
+        addCount(kinds, ShikimoriInfo::kindLabel(info.kind));
 
         for (const QString &g : info.genres)
             addCount(genres, g);
@@ -3342,6 +3342,12 @@ void MainWindow::refreshStatsFromRates()
         statuses->setText(lines.isEmpty() ? QStringLiteral("—") : lines.join("<br>"));
     }
 
+    if (QLabel *caption = m_statsPage->findChild<QLabel*>("StatisticsSource"))
+    {
+        caption->setText(QString("Коллекция приложения — %1 аниме в списках")
+                             .arg(total));
+    }
+
     fillLabel("StatisticsKinds", kinds);
     fillLabel("StatisticsGenres", genres);
     fillLabel("StatisticsThemes", themes);
@@ -3349,10 +3355,9 @@ void MainWindow::refreshStatsFromRates()
     fillLabel("StatisticsYears", years);
 
     if (QLabel *caption = m_statsPage->findChild<QLabel*>("StatisticsSource"))
-    {
-        caption->setText(QString("Профиль Shikimori — %1 аниме в списках")
-                             .arg(total));
-    }
+        caption->setText("Профиль Shikimori");
+
+    Q_UNUSED(total);
 }
 
 // ============================================================
