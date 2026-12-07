@@ -38,57 +38,6 @@ ANILECTION
 Данные не покидают компьютер, кроме запросов к API Shikimori.
 
 
-============================================================
-РАЗДЕЛ 2. ВЫ ХОТИТЕ СОБРАТЬ ПРИЛОЖЕНИЕ ИЗ ИСХОДНОГО КОДА
-============================================================
-
-Этот раздел — для разработчиков. Здесь своё OAuth-приложение
-на Shikimori действительно нужно: ключи автора в исходниках отсутствуют
-(файл secrets.h в репозиторий не попадает).
-
-Шаг 1. Установите инструменты
-  * Qt 6.11 с модулями Widgets и Network
-  * MinGW 13.1 (идёт в комплекте с Qt) или MSVC
-  * CMake 3.19 или новее
-
-Шаг 2. Зарегистрируйте своё приложение на Shikimori
-  1. Откройте https://shikimori.one/oauth/applications
-  2. Нажмите «Новое приложение» / New application
-  3. Заполните:
-       Название:        любое, например anilection (моя сборка)
-       Redirect URI:    urn:ietf:wg:oauth:2.0:oob
-       Scopes:          оставьте как есть (доступ к своему профилю)
-  4. Сохраните и скопируйте Client ID и Client Secret.
-
-  Redirect URI обязателен: именно с ним приложение обменивает код на токен.
-
-Шаг 3. Создайте файл с ключами
-  1. В папке проекта скопируйте secrets.h.example в secrets.h
-  2. Откройте secrets.h и впишите свои значения:
-
-        namespace secrets {
-        constexpr const char *SHIKIMORI_CLIENT_ID     = "ваш_client_id";
-        constexpr const char *SHIKIMORI_CLIENT_SECRET = "ваш_client_secret";
-        constexpr const char *SHIKIMORI_REDIRECT_URI  = "urn:ietf:wg:oauth:2.0:oob";
-        }
-
-  Файл secrets.h уже добавлен в .gitignore — в репозиторий он не попадёт.
-
-Шаг 4. Соберите
-  В Qt Creator:
-    откройте CMakeLists.txt, выберите kit Desktop Qt 6.11 MinGW 64-bit,
-    нажмите «Собрать» (Ctrl+B).
-
-  Из командной строки:
-    cmake -S . -B build/Release -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
-    cmake --build build/Release --parallel
-
-  Готовый файл: build/Release/anilection.exe
-
-Шаг 5. Подготовьте папку для запуска (необязательно)
-    windeployqt --release build/Release/anilection.exe
-  Команда скопирует рядом с exe все нужные библиотеки Qt.
-
 
 ============================================================
 ОБЩЕЕ ДЛЯ ВСЕХ
@@ -179,6 +128,61 @@ ANILECTION
   syncstatuspopup                панель выбора статусов синхронизации
   statsspinner                   кольцо загрузки у кнопки статистики
   icon/                          иконки приложения
+
+
+
+============================================================
+РАЗДЕЛ 2. ВЫ ХОТИТЕ СОБРАТЬ ПРИЛОЖЕНИЕ ИЗ ИСХОДНОГО КОДА
+============================================================
+
+Этот раздел — для разработчиков. Здесь своё OAuth-приложение
+на Shikimori действительно нужно: ключи автора в исходниках отсутствуют
+(файл secrets.h в репозиторий не попадает).
+
+Шаг 1. Установите инструменты
+  * Qt 6.11 с модулями Widgets и Network
+  * MinGW 13.1 (идёт в комплекте с Qt) или MSVC
+  * CMake 3.19 или новее
+
+Шаг 2. Зарегистрируйте своё приложение на Shikimori
+  1. Откройте https://shikimori.one/oauth/applications
+  2. Нажмите «Новое приложение» / New application
+  3. Заполните:
+       Название:        любое, например anilection (моя сборка)
+       Redirect URI:    urn:ietf:wg:oauth:2.0:oob
+       Scopes:          оставьте как есть (доступ к своему профилю)
+  4. Сохраните и скопируйте Client ID и Client Secret.
+
+  Redirect URI обязателен: именно с ним приложение обменивает код на токен.
+
+Шаг 3. Создайте файл с ключами
+  1. В папке проекта скопируйте secrets.h.example в secrets.h
+  2. Откройте secrets.h и впишите свои значения:
+
+        namespace secrets {
+        constexpr const char *SHIKIMORI_CLIENT_ID     = "ваш_client_id";
+        constexpr const char *SHIKIMORI_CLIENT_SECRET = "ваш_client_secret";
+        constexpr const char *SHIKIMORI_REDIRECT_URI  = "urn:ietf:wg:oauth:2.0:oob";
+        }
+
+  Файл secrets.h уже добавлен в .gitignore — в репозиторий он не попадёт.
+
+Шаг 4. Соберите
+  В Qt Creator:
+    откройте CMakeLists.txt, выберите kit Desktop Qt 6.11 MinGW 64-bit,
+    нажмите «Собрать» (Ctrl+B).
+
+  Из командной строки:
+    cmake -S . -B build/Release -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+    cmake --build build/Release --parallel
+
+  Готовый файл: build/Release/anilection.exe
+
+Шаг 5. Подготовьте папку для запуска (необязательно)
+    windeployqt --release build/Release/anilection.exe
+  Команда скопирует рядом с exe все нужные библиотеки Qt.
+
+
 
 
 Лицензия
