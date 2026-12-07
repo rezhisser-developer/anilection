@@ -4,6 +4,8 @@
 #include "collectionstore.h"
 #include "postereditor.h"
 
+#include <QDir>
+#include <QCryptographicHash>
 #include <QGuiApplication>
 #include <QScreen>
 #include <QBuffer>
@@ -794,6 +796,26 @@ void AnimeDetailsDialog::savePosterIfChanged()
         // Старый постер удаляем: новый ложится на его место
         CollectionStore::removePosterFiles(id);
         path = CollectionStore::savePosterAndThumb(data, image, id);
+    }
+    else
+    {
+        // Карточка добавлена вручную (без id Shikimori): сохраняем постер
+        // в ту же папку, иначе после перезапуска он бы пропадал
+        QDir dir(CollectionStore::postersDir());
+
+        if (!dir.exists())
+            dir.mkpath(".");
+
+        const QString name =
+            QStringLiteral("manual_%1.png")
+                .arg(QString::fromLatin1(QCryptographicHash::hash(
+                    QByteArray::number(qHash(image.cacheKey())), 
+                    QCryptographicHash::Md5).toHex()));
+
+        const QString fullPath = dir.filePath(name);
+
+        if (image.save(fullPath, "PNG"))
+            path = fullPath;
     }
 
     m_card->setPoster(QPixmap::fromImage(image), path);

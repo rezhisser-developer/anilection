@@ -639,23 +639,40 @@ QImage PosterEditor::resultImage() const
 {
     const QSizeF slot(SlotWidth, SlotHeight);
 
-    QImage result(SlotWidth * 2, SlotHeight * 2,
-                  QImage::Format_ARGB32_Premultiplied);
-
-    result.fill(QColor(52, 52, 58));
-
     if (m_source.isNull())
-        return result;
+    {
+        QImage empty(SlotWidth * 2, SlotHeight * 2,
+                     QImage::Format_ARGB32_Premultiplied);
+        empty.fill(QColor(52, 52, 58));
+        return empty;
+    }
+
+    // Масштаб результата: стараемся НЕ терять детали исходной картинки.
+    // Раньше всегда рендерили в 2x от слота: у больших постеров это
+    // давало мягкую/лесенчатую картинку после сохранения.
+    qreal scale = qMax(slot.width() / m_source.width(),
+                       slot.height() / m_source.height());
+
+    // Не меньше 1x слота и не больше 3x — чтобы файл не разросся
+    const qreal pixels = qBound<qreal>(1.0, scale * 2.0, 3.0);
+
+    const int outWidth  = qRound(slot.width() * pixels);
+    const int outHeight = qRound(slot.height() * pixels);
+
+    QImage result(outWidth, outHeight, QImage::Format_ARGB32_Premultiplied);
+    result.fill(QColor(52, 52, 58));
 
     QPainter painter(&result);
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
 
-    const QSizeF bigSlot(slot.width() * 2, slot.height() * 2);
+    const QSizeF bigSlot(outWidth, outHeight);
     const QSizeF scaled = scaledSize(bigSlot);
 
-    QRectF target(bigSlot.width() / 2.0 - scaled.width() / 2.0 + m_offset.x() * 2,
-                  bigSlot.height() / 2.0 - scaled.height() / 2.0 + m_offset.y() * 2,
+    QRectF target(bigSlot.width() / 2.0 - scaled.width() / 2.0
+                      + m_offset.x() * pixels,
+                  bigSlot.height() / 2.0 - scaled.height() / 2.0
+                      + m_offset.y() * pixels,
                   scaled.width(), scaled.height());
 
     painter.drawImage(target, m_source);
