@@ -1358,6 +1358,64 @@ void FolderCardWidget::updateStyle()
 // Р’РёР·СѓР°Р»
 // ============================================================
 
+
+// ============================================================
+// Заглушка постера для пустой папки
+// ============================================================
+//
+// У пустой папки нет карточки, с которой можно взять постер, поэтому
+// рисуем аккуратную иконку папки в цветах темы.
+
+namespace {
+
+QPixmap makeEmptyFolderPixmap(int width, int height, qreal dpr)
+{
+    QPixmap pixmap(int(width * dpr), int(height * dpr));
+    pixmap.setDevicePixelRatio(dpr);
+    pixmap.fill(Qt::transparent);
+
+    QPainter painter(&pixmap);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.scale(dpr, dpr);
+
+    const QRectF box(0.5, 0.5, width - 1.0, height - 1.0);
+
+    // Фон плашки
+    painter.setPen(QPen(QColor(Theme::Color::Border()), 1));
+    painter.setBrush(QColor(Theme::Color::SurfaceActive()));
+    painter.drawRoundedRect(box, Theme::Size::RadiusSmall,
+                            Theme::Size::RadiusSmall);
+
+    // Собственно папка
+    const qreal folderWidth  = width * 0.5;
+    const qreal folderHeight = height * 0.36;
+    const QRectF folder((width - folderWidth) / 2.0,
+                        (height - folderHeight) / 2.0,
+                        folderWidth, folderHeight);
+
+    const qreal tabWidth  = folderWidth * 0.45;
+    const qreal tabHeight = folderHeight * 0.22;
+
+    QPainterPath path;
+    path.moveTo(folder.left(), folder.top() + tabHeight);
+    path.lineTo(folder.left(), folder.top());
+    path.lineTo(folder.left() + tabWidth, folder.top());
+    path.lineTo(folder.left() + tabWidth + tabHeight, folder.top() + tabHeight);
+    path.lineTo(folder.right(), folder.top() + tabHeight);
+    path.lineTo(folder.right(), folder.bottom());
+    path.lineTo(folder.left(), folder.bottom());
+    path.closeSubpath();
+
+    painter.setBrush(QColor(Theme::Color::AccentBlueSoft()));
+    painter.setPen(QPen(QColor(Theme::Color::AccentBlue()), 1.6,
+                        Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    painter.drawPath(path);
+
+    return pixmap;
+}
+
+} // namespace
+
 void FolderCardWidget::refreshAppearance()
 {
     int count = cards().size();
@@ -1427,8 +1485,10 @@ void FolderCardWidget::refreshAppearance()
     }
     else
     {
-        m_posterLabel->setPixmap(QPixmap());
-        m_posterLabel->setText("рџ“Ѓ");
+        // Пустая папка: своя иконка вместо эмодзи
+        m_posterLabel->setPixmap(makeEmptyFolderPixmap(
+            PosterWidth, PosterHeight, devicePixelRatioF()));
+        m_posterLabel->setText(QString());
     }
 
     m_posterLabel->update();
