@@ -66,8 +66,12 @@ void ShikimoriAuth::startAuthFlow(const QString &clientId,
     m_whoamiRetriedAfterRefresh = false;
     m_ratesRetriedAfterRefresh  = false;
 
-    // Формируем URL для авторизации
-    QUrl url("https://shikimori.io/oauth/authorize");
+    // Формируем URL для авторизации.
+    // Важно: страницу авторизации открываем на shikimori.one — это основной
+    // домен, где у пользователя есть сессия в браузере. На shikimori.io
+    // Rails отвечает 403 «Ошибка проверки CSRF», если сессии нет.
+    // Запросы к API остаются на shikimori.io — там они работают.
+    QUrl url("https://shikimori.one/oauth/authorize");
     QUrlQuery query;
     query.addQueryItem("client_id",     m_clientId);
     query.addQueryItem("redirect_uri",  m_redirectUri);
