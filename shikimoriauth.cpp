@@ -1,3 +1,4 @@
+#include <QUuid>
 #include <QTextStream>
 #include <QFile>
 #include <QDir>
@@ -77,6 +78,12 @@ void ShikimoriAuth::startAuthFlow(const QString &clientId,
     query.addQueryItem("redirect_uri",  m_redirectUri);
     query.addQueryItem("response_type", "code");
     query.addQueryItem("scope",         "user_rates");
+
+    // Уникальный state на каждую попытку: адрес получается разным, поэтому
+    // браузер/CDN не отдаёт закэшированную страницу согласия со старым
+    // CSRF-токеном (иначе POST «Разрешить» падает с ошибкой CSRF)
+    query.addQueryItem("state", QUuid::createUuid().toString(QUuid::WithoutBraces));
+
     url.setQuery(query);
 
     // Открываем страницу в браузере
