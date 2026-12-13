@@ -255,18 +255,31 @@ void applyCaptionColor(QWidget *window)
 class HoverTracker : public QObject
 {
 public:
-    explicit HoverTracker(QObject *parent = nullptr) : QObject(parent) {}
-
-protected:
-    bool eventFilter(QObject *obj, QEvent *event) override
+    explicit HoverTracker(QObject *parent = nullptr)
+        : QObject(parent)
     {
-        if (event->type() == QEvent::MouseMove
-            || event->type() == QEvent::MouseButtonRelease)
-        {
-            updateHover();
-        }
+        // Опрашиваем курсор таймером: события мыши могут съедаться
+        // фильтрами других виджетов (рамка выделения, перенос пачки),
+        // а таймер работает всегда.
+        m_timer.setInterval(40);
 
-        return QObject::eventFilter(obj, event);
+        connect(&m_timer, &QTimer::timeout, this, [this]() {
+            if (!QApplication::activeWindow())
+            {
+                m_lastPos = QPoint(-1, -1);
+                return;
+            }
+
+            const QPoint pos = QCursor::pos();
+
+            if (pos == m_lastPos)
+                return;
+
+            m_lastPos = pos;
+            updateHover();
+        });
+
+        m_timer.start();
     }
 
 private:
@@ -274,8 +287,7 @@ private:
     {
         QWidget *under = QApplication::widgetAt(QCursor::pos());
 
-        // Поднимаемся до виджета, который реально умеет подсвечиваться:
-        // прозрачные для мыши обёртки и картинки пропускаем
+        // Пропускаем прозрачные для мыши обёртки и картинки
         while (under && under->testAttribute(Qt::WA_TransparentForMouseEvents))
             under = under->parentWidget();
 
@@ -297,6 +309,8 @@ private:
         }
     }
 
+    QTimer m_timer;
+    QPoint m_lastPos = QPoint(-1, -1);
     QPointer<QWidget> m_hovered;
 };
 
