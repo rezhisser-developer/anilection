@@ -1973,18 +1973,16 @@ void CategoryWidget::updateBandSelect(const QPoint &bodyPos)
 // курсор. Заставляем стиль переоценить состояние наведения.
 static void refreshHoverUnderCursor()
 {
-    QWidget *under = QApplication::widgetAt(QCursor::pos());
-
-    if (!under)
+    // После скрытия оверлея Qt не пересчитывает «виджет под курсором»,
+    // и кнопка под мышью остаётся без Enter (нет :hover). Настоящее
+    // движение мыши заставляет Qt сделать это сам: сдвигаем курсор на
+    // пиксель и возвращаем назад. Для глаза незаметно.
+    if (!QApplication::activeWindow())
         return;
 
-    QEvent leave(QEvent::Leave);
-    QApplication::sendEvent(under, &leave);
-
-    QEvent enter(QEvent::Enter);
-    QApplication::sendEvent(under, &enter);
-
-    under->update();
+    const QPoint pos = QCursor::pos();
+    QCursor::setPos(pos + QPoint(1, 0));
+    QCursor::setPos(pos);
 }
 
 void CategoryWidget::finishBandSelect()
