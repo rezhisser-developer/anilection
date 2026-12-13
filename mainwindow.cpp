@@ -272,11 +272,21 @@ public:
 
             const QPoint pos = QCursor::pos();
 
-            if (pos == m_lastPos)
+            if (pos != m_lastPos)
+            {
+                m_lastPos = pos;
+                updateHover();
                 return;
+            }
 
-            m_lastPos = pos;
-            updateHover();
+            // Курсор стоит на месте, но Qt мог «сбросить» наведение
+            // своим событием Leave — возвращаем подсветку, иначе она
+            // пропадает через раз
+            if (m_hovered && !m_hovered->testAttribute(Qt::WA_UnderMouse))
+            {
+                m_hovered->setAttribute(Qt::WA_UnderMouse, true);
+                m_hovered->update();
+            }
         });
 
         m_timer.start();
