@@ -1997,14 +1997,20 @@ void CategoryWidget::finishBandSelect()
     if (m_bandOverlay)
         m_bandOverlay->hide();
 
-    refreshHoverUnderCursor();
-
-    // Пока есть выделение — слежение остаётся (Escape и клики)
-    if (m_multiSelected.isEmpty() && m_appFilterOn)
+    // Глобальный фильтр событий нужен только на время рамки/переноса.
+    // Если оставить его висеть после клика по пустому месту, Qt перестаёт
+    // присылать Enter виджетам под курсором — кнопки теряют подсветку.
+    if (m_appFilterOn && !m_multiDragArmed)
     {
         m_appFilterOn = false;
         qApp->removeEventFilter(this);
     }
+
+    refreshHoverUnderCursor();
+
+    // Ещё раз через цикл событий: оверлей уже скрыт, и следующее
+    // движение мыши должно подсветить кнопку нормально
+    QTimer::singleShot(0, this, []() { refreshHoverUnderCursor(); });
 }
 
 void CategoryWidget::cancelMultiSelection()
