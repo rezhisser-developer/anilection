@@ -241,6 +241,48 @@ void applyCaptionColor(QWidget *window)
 #endif
 
 
+
+// ============================================================
+// Страховка подсветки под курсором
+// ============================================================
+//
+// После скрытия оверлеев (рамка выделения и т.п.) Qt иногда не присылает
+// Enter виджету, оказавшемуся под мышью: кнопка не получает :hover,
+// хотя клики доходят. На каждом движении мыши проверяем виджет под
+// курсором и, если Qt «забыл» про него, включаем признак наведения.
+
+class HoverGuardFilter : public QObject
+{
+public:
+    explicit HoverGuardFilter(QObject *parent = nullptr) : QObject(parent) {}
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override
+    {
+        if (event->type() == QEvent::MouseMove)
+        {
+            QWidget *under = QApplication::widgetAt(QCursor::pos());
+
+            if (under && !under->testAttribute(Qt::WA_UnderMouse))
+            {
+                under->setAttribute(Qt::WA_UnderMouse, true);
+                under->update();
+
+                for (QWidget *w = under->parentWidget(); w; w = w->parentWidget())
+                {
+                    if (!w->testAttribute(Qt::WA_UnderMouse))
+                    {
+                        w->setAttribute(Qt::WA_UnderMouse, true);
+                        w->update();
+                    }
+                }
+            }
+        }
+
+        return QObject::eventFilter(obj, event);
+    }
+};
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
@@ -1399,8 +1441,66 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Курсор сразу в поиске: можно печатать и фильтровать список,
     // а пунктирная рамка фокуса не висит на первой кнопке
+    qApp->installEventFilter(new HoverGuardFilter(qApp));
+
     if (m_searchBox)
         m_searchBox->setFocus();
+
+    // ---------- Диагностика наведения (Ctrl+Alt+D) ----------
+    // Помогает найти причину «пропадающей подсветки»: по нажатию
+    // записывает в %TEMP%\anilection_hover.log, что находится под
+    // курсором, есть ли захват мыши и включён ли флаг underMouse.
+    {
+        auto *diagShortcut = new QShortcut(
+            QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_D), this);
+
+        connect(diagShortcut, &QShortcut::activated, this, []() {
+            QFile f(QDir::tempPath() + "/anilection_hover.log");
+
+            if (!f.open(QIODevice::Append | QIODevice::Text))
+                return;
+
+            QTextStream o(&f);
+            const QPoint pos = QCursor::pos();
+            QWidget *under = QApplication::widgetAt(pos);
+
+            o << "=== Ctrl+Alt+D ===\n";
+            o << "позиция: " << pos.x() << "," << pos.y() << "\n";
+
+            if (QWidget *grabber = QWidget::mouseGrabber())
+                o << "захват мыши: " << grabber->metaObject()->className() << "\n";
+            else
+                o << "захват мыши: нет\n";
+
+            if (under)
+            {
+                o << "под курсором: " << under->metaObject()->className();
+                if (!under->objectName().isEmpty())
+                    o << " (" << under->objectName() << ")";
+                o << "\n";
+                o << "  underMouse: " << (under->underMouse() ? 1 : 0) << "\n";
+                o << "  WA_UnderMouse: "
+                  << (under->testAttribute(Qt::WA_UnderMouse) ? 1 : 0) << "\n";
+
+                for (QWidget *w = under; w; w = w->parentWidget())
+                {
+                    o << "  вверх: " << w->metaObject()->className()
+                      << " underMouse=" << (w->underMouse() ? 1 : 0) << "\n";
+                }
+            }
+            else
+            {
+                o << "под курсором: null\n";
+            }
+
+            if (QWidget *focus = QApplication::focusWidget())
+                o << "фокус: " << focus->metaObject()->className() << "\n";
+
+            o.flush();
+        });
+    }
+
+
 
 
 
