@@ -242,6 +242,64 @@ void applyCaptionColor(QWidget *window)
 
 
 
+
+// ============================================================
+// Подсветка под курсором
+// ============================================================
+//
+// Qt иногда не присылает Enter виджету, оказавшемуся под мышью
+// (например, после скрытия оверлея рамки выделения). Поэтому ведём
+// наведение сами: на каждом движении мыши находим виджет под курсором,
+// снимаем подсветку с предыдущего и включаем у текущего.
+
+class HoverTracker : public QObject
+{
+public:
+    explicit HoverTracker(QObject *parent = nullptr) : QObject(parent) {}
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override
+    {
+        if (event->type() == QEvent::MouseMove
+            || event->type() == QEvent::MouseButtonRelease)
+        {
+            updateHover();
+        }
+
+        return QObject::eventFilter(obj, event);
+    }
+
+private:
+    void updateHover()
+    {
+        QWidget *under = QApplication::widgetAt(QCursor::pos());
+
+        // Поднимаемся до виджета, который реально умеет подсвечиваться:
+        // прозрачные для мыши обёртки и картинки пропускаем
+        while (under && under->testAttribute(Qt::WA_TransparentForMouseEvents))
+            under = under->parentWidget();
+
+        if (under == m_hovered)
+            return;
+
+        if (m_hovered)
+        {
+            m_hovered->setAttribute(Qt::WA_UnderMouse, false);
+            m_hovered->update();
+        }
+
+        m_hovered = under;
+
+        if (m_hovered)
+        {
+            m_hovered->setAttribute(Qt::WA_UnderMouse, true);
+            m_hovered->update();
+        }
+    }
+
+    QPointer<QWidget> m_hovered;
+};
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
@@ -1400,6 +1458,8 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Курсор сразу в поиске: можно печатать и фильтровать список,
     // а пунктирная рамка фокуса не висит на первой кнопке
+    qApp->installEventFilter(new HoverTracker(qApp));
+
     if (m_searchBox)
         m_searchBox->setFocus();
 
