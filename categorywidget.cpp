@@ -1997,6 +1997,10 @@ void CategoryWidget::finishBandSelect()
     if (m_bandOverlay)
         m_bandOverlay->hide();
 
+    // Страховка: если неявный захват мыши всё-таки остался
+    if (m_body && QWidget::mouseGrabber() == m_body)
+        m_body->releaseMouse();
+
     // Глобальный фильтр событий нужен только на время рамки/переноса.
     // Если оставить его висеть после клика по пустому месту, Qt перестаёт
     // присылать Enter виджетам под курсором — кнопки теряют подсветку.
@@ -2530,7 +2534,7 @@ bool CategoryWidget::eventFilter(QObject *watched, QEvent *event)
                     return false;
 
                 beginBandSelect(me->pos());
-                return true;
+                return false;
             }
         }
         else if (event->type() == QEvent::MouseMove && m_bandSelecting)
@@ -2542,7 +2546,11 @@ bool CategoryWidget::eventFilter(QObject *watched, QEvent *event)
         else if (event->type() == QEvent::MouseButtonRelease && m_bandSelecting)
         {
             finishBandSelect();
-            return true;
+
+            // Важно: событие НЕ съедаем. Иначе виджет под курсором не
+            // получает release, неявный захват мыши остаётся, и Qt
+            // перестаёт присылать Enter — кнопки теряют подсветку
+            return false;
         }
         else if (event->type() == QEvent::Enter)
         {
