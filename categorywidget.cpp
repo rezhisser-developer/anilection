@@ -1999,10 +1999,9 @@ void CategoryWidget::finishBandSelect()
     if (m_body && QWidget::mouseGrabber() == m_body)
         m_body->releaseMouse();
 
-    // Глобальный фильтр событий нужен только на время рамки/переноса.
-    // Если оставить его висеть после клика по пустому месту, Qt перестаёт
-    // присылать Enter виджетам под курсором — кнопки теряют подсветку.
-    if (m_appFilterOn && !m_multiDragArmed)
+    // Пока есть выделение — фильтр остаётся: он отвечает за снятие
+    // выделения кликом по другой карточке и за Escape.
+    if (m_multiSelected.isEmpty() && m_appFilterOn && !m_multiDragArmed)
     {
         m_appFilterOn = false;
         qApp->removeEventFilter(this);
@@ -2532,7 +2531,7 @@ bool CategoryWidget::eventFilter(QObject *watched, QEvent *event)
                     return false;
 
                 beginBandSelect(me->pos());
-                return false;
+                return true;
             }
         }
         else if (event->type() == QEvent::MouseMove && m_bandSelecting)
