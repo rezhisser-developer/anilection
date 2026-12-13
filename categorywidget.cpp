@@ -1967,6 +1967,26 @@ void CategoryWidget::updateBandSelect(const QPoint &bodyPos)
     setMultiSelection(items);
 }
 
+
+// После скрытия оверлея выделения Qt не присылает Enter виджету под
+// курсором: кнопки под мышью остаются без подсветки, пока не уведёшь
+// курсор. Заставляем стиль переоценить состояние наведения.
+static void refreshHoverUnderCursor()
+{
+    QWidget *under = QApplication::widgetAt(QCursor::pos());
+
+    if (!under)
+        return;
+
+    QEvent leave(QEvent::Leave);
+    QApplication::sendEvent(under, &leave);
+
+    QEvent enter(QEvent::Enter);
+    QApplication::sendEvent(under, &enter);
+
+    under->update();
+}
+
 void CategoryWidget::finishBandSelect()
 {
     m_bandSelecting = false;
@@ -1976,6 +1996,8 @@ void CategoryWidget::finishBandSelect()
 
     if (m_bandOverlay)
         m_bandOverlay->hide();
+
+    refreshHoverUnderCursor();
 
     // Пока есть выделение — слежение остаётся (Escape и клики)
     if (m_multiSelected.isEmpty() && m_appFilterOn)

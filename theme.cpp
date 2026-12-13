@@ -895,6 +895,7 @@ QString addCategoryButtonStyle()
 {
     return QString(
                "QPushButton {"
+               "    outline: none;"
                "    color: %1;"
                "    background-color: %2;"
                "    border: 1px dashed %3;"
