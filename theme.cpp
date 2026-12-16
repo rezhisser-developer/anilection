@@ -1,4 +1,7 @@
 #include "theme.h"
+#include <QTextStream>
+#include <QDir>
+#include <QFile>
 #include <QSettings>
 
 namespace Theme {
@@ -225,6 +228,10 @@ QString listWidgetStyle()
 
 QString withHoverProperty(const QString &qss)
 {
+    // Уже обработан — повторно не дублируем
+    if (qss.contains(QLatin1String("[apphover=")))
+        return qss;
+
     QString result = qss;
 
     int pos = 0;

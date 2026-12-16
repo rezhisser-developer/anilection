@@ -121,8 +121,8 @@ void MainWindow::updateFilterButton(AnimeListView *view)
                                 : QStringLiteral("Фильтр"));
 
     m_filterButton->setStyleSheet(active > 0
-                                      ? Theme::primaryButtonStyle()
-                                      : Theme::dialogButtonStyle());
+                                      ? Theme::withHoverProperty(Theme::primaryButtonStyle())
+                                      : Theme::withHoverProperty(Theme::dialogButtonStyle()));
 }
 
 // ------------------------------------------------------------

@@ -292,6 +292,14 @@ private:
         if (w->property("apphover").toBool() == on)
             return;
 
+        // Если у виджета свой стиль без правил apphover (например, его
+        // переустановили уже после запуска) — дополняем его на лету
+        if (on && !w->styleSheet().isEmpty()
+            && !w->styleSheet().contains(QLatin1String("[apphover=")))
+        {
+            w->setStyleSheet(Theme::withHoverProperty(w->styleSheet()));
+        }
+
         w->setProperty("apphover", on);
         w->style()->unpolish(w);
         w->style()->polish(w);
