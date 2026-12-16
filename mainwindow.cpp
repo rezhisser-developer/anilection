@@ -260,7 +260,12 @@ public:
     explicit HoverTracker(QObject *parent = nullptr)
         : QObject(parent)
     {
-        m_timer.setInterval(40);
+        // Реагируем на движение мыши сразу (отзывчиво), а таймер —
+        // страховка на случай, если событие съел другой фильтр.
+        if (qApp)
+            qApp->installEventFilter(this);
+
+        m_timer.setInterval(16);
 
         connect(&m_timer, &QTimer::timeout, this, [this]() {
             if (!QApplication::activeWindow())
@@ -280,6 +285,28 @@ public:
 
         m_timer.start();
     }
+
+protected:
+    bool eventFilter(QObject *obj, QEvent *event) override
+    {
+        const QEvent::Type type = event->type();
+
+        if ((type == QEvent::MouseMove || type == QEvent::Enter
+             || type == QEvent::Leave) && QApplication::activeWindow())
+        {
+            const QPoint pos = QCursor::pos();
+
+            if (pos != m_lastPos || type != QEvent::MouseMove)
+            {
+                m_lastPos = pos;
+                updateHover();
+            }
+        }
+
+        return QObject::eventFilter(obj, event);
+    }
+
+public:
 
 private:
     // Подсветка управляется своим свойством apphover, а не Qt-шным :hover:
