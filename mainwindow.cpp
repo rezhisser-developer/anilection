@@ -265,7 +265,7 @@ public:
         if (qApp)
             qApp->installEventFilter(this);
 
-        m_timer.setInterval(16);
+        m_timer.setInterval(40);
 
         connect(&m_timer, &QTimer::timeout, this, [this]() {
             if (!QApplication::activeWindow())
@@ -290,6 +290,13 @@ protected:
     bool eventFilter(QObject *obj, QEvent *event) override
     {
         const QEvent::Type type = event->type();
+
+        if (type == QEvent::MouseButtonRelease)
+        {
+            // После перетаскивания/нажатия возвращаем подсветку
+            QTimer::singleShot(0, this, [this]() { updateHover(); });
+            return QObject::eventFilter(obj, event);
+        }
 
         if ((type == QEvent::MouseMove || type == QEvent::Enter
              || type == QEvent::Leave) && QApplication::activeWindow())
@@ -333,11 +340,32 @@ private:
         w->update();
     }
 
+    static bool isHoverable(QWidget *w)
+    {
+        if (!w)
+            return false;
+
+        if (qobject_cast<QAbstractButton*>(w))
+            return true;
+
+        return w->inherits("ListDropButton");
+    }
+
     void updateHover()
     {
+        // Во время перетаскивания/нажатия подсветку не трогаем: лишняя
+        // переполировка стилей карточек тормозила перенос
+        if (QApplication::mouseButtons() != Qt::NoButton)
+            return;
+
         QWidget *under = QApplication::widgetAt(QCursor::pos());
 
         while (under && under->testAttribute(Qt::WA_TransparentForMouseEvents))
+            under = under->parentWidget();
+
+        // Следим только за кнопками: карточки/подложки подсвечивает сам Qt,
+        // а их переполировка — самая дорогая операция
+        while (under && !isHoverable(under))
             under = under->parentWidget();
 
         if (under == m_hovered)
