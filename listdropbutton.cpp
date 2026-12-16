@@ -424,25 +424,13 @@ void ListDropButton::mouseMoveEvent(QMouseEvent *event)
         applyStyle();
     }
 
-    // Снимок кнопки с закруглёнными углами: обычный grab() даёт
-    // прямоугольник без скругления, а в списке кнопки скруглённые
-    const QPixmap shot = grab();
-
-    QPixmap pixmap(int(width() * devicePixelRatioF()),
-                   int(height() * devicePixelRatioF()));
-    pixmap.setDevicePixelRatio(devicePixelRatioF());
-    pixmap.fill(Qt::transparent);
-
-    {
-        QPainter painter(&pixmap);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-
-        QPainterPath path;
-        const qreal radius = Theme::Size::RadiusMedium;
-        path.addRoundedRect(QRectF(0, 0, width(), height()), radius, radius);
-        painter.setClipPath(path);
-        painter.drawPixmap(QPointF(0, 0), shot);
-    }
+    // При перетаскивании «висит» только название списка (текст),
+    // без фона и рамки кнопки — так аккуратнее и понятнее
+    QPixmap pixmap = (m_label && !m_label->grab().isNull())
+                         ? m_label->grab()
+                         : grab();
+    const QPoint hotspot = m_label ? (event->pos() - m_label->pos())
+                                   : event->pos();
 
     if (wasActive)
     {
@@ -460,7 +448,7 @@ void ListDropButton::mouseMoveEvent(QMouseEvent *event)
 
     drag->setMimeData(mime);
     drag->setPixmap(pixmap);
-    drag->setHotSpot(event->pos());
+    drag->setHotSpot(hotspot);
 
     drag->exec(Qt::MoveAction);
 }
