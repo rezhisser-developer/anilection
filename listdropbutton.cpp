@@ -16,6 +16,8 @@
 #include <QLineEdit>
 #include <QKeyEvent>
 #include <QResizeEvent>
+#include <QPainter>
+#include <QPainterPath>
 #include <QStyle>
 
 // ============================================================
@@ -422,7 +424,25 @@ void ListDropButton::mouseMoveEvent(QMouseEvent *event)
         applyStyle();
     }
 
-    QPixmap pixmap = grab();
+    // Снимок кнопки с закруглёнными углами: обычный grab() даёт
+    // прямоугольник без скругления, а в списке кнопки скруглённые
+    const QPixmap shot = grab();
+
+    QPixmap pixmap(int(width() * devicePixelRatioF()),
+                   int(height() * devicePixelRatioF()));
+    pixmap.setDevicePixelRatio(devicePixelRatioF());
+    pixmap.fill(Qt::transparent);
+
+    {
+        QPainter painter(&pixmap);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+
+        QPainterPath path;
+        const qreal radius = Theme::Size::RadiusMedium;
+        path.addRoundedRect(QRectF(0, 0, width(), height()), radius, radius);
+        painter.setClipPath(path);
+        painter.drawPixmap(QPointF(0, 0), shot);
+    }
 
     if (wasActive)
     {
