@@ -2369,9 +2369,11 @@ void CategoryWidget::moveItemsTo(const QList<QWidget*> &items, int insertIndex,
 
                 if (folderIdx >= 0)
                 {
-                    at = (minSource < folderIdx)
-                             ? folderIdx + 1 + blocking->cards().size()
-                             : folderIdx;
+                    // Shift — встаём ПЕРЕД папкой (внутрь не кладём).
+                    // Карточки внутри папки не входят в раскладку
+                    // категории, поэтому прибавлять их количество нельзя:
+                    // иначе пачка улетала бы на несколько строк вниз.
+                    at = folderIdx;
                 }
             }
         }
