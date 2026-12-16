@@ -21,6 +21,7 @@
 #include "settingsdialog.h"
 
 #include <algorithm>
+#include <QUuid>
 #include <QStyle>
 #include <QTime>
 #include <QCryptographicHash>
@@ -1150,6 +1151,9 @@ MainWindow::MainWindow(QWidget *parent)
     auto addShortcut = [this](QKeySequence::StandardKey key,
                               const std::function<void()> &handler) {
         auto *shortcut = new QShortcut(QKeySequence(key), this);
+        // Удержание клавиши не должно запускать действие несколько раз
+        // подряд (иначе Ctrl+Z отменяет сразу несколько шагов)
+        shortcut->setAutoRepeat(false);
         connect(shortcut, &QShortcut::activated, this, handler);
     };
 
@@ -1210,11 +1214,13 @@ MainWindow::MainWindow(QWidget *parent)
 
     // ---------- Повтор отменённого ----------
     auto *redoShortcut = new QShortcut(QKeySequence("Ctrl+Shift+Z"), this);
+    redoShortcut->setAutoRepeat(false);
     connect(redoShortcut, &QShortcut::activated, this, [this]() {
         redoLastAction();
     });
 
     auto *redoShortcut2 = new QShortcut(QKeySequence("Ctrl+Y"), this);
+    redoShortcut2->setAutoRepeat(false);
     connect(redoShortcut2, &QShortcut::activated, this, [this]() {
         redoLastAction();
     });
@@ -2425,7 +2431,15 @@ void MainWindow::addAnimeToView(AnimeListView *view,
                 if (!targetCat)
                     return;   // отменили выбор категории — поиск остаётся
 
+                // Добавление — отдельный шаг отмены
+                beginUndoStep();
+
                 AnimeCardWidget *card = new AnimeCardWidget();
+
+                // Уникальный id карточки — отмена и перенос различают
+                // карточки по нему
+                card->setUid(QUuid::createUuid().toString(
+                    QUuid::WithoutBraces));
 
                 QString posterPath;
                 if (!poster.isNull() && id > 0)

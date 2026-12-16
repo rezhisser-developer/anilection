@@ -807,6 +807,46 @@ void MainWindow::syncCategoryWithJson(CategoryWidget *cat,
         targetObjects.append(obj);
     }
 
+    // ---------- Состав тот же, но порядок другой (перенос карточки) ----------
+    // Иначе алгоритм «добавить недостающее на место» создал бы дубликат:
+    // карточка ведь есть в категории, только не на своей позиции
+    {
+        QList<QString> sortedCurrent = currentKeys;
+        QList<QString> sortedTarget = targetKeys;
+        sortedCurrent.sort();
+        sortedTarget.sort();
+
+        if (sortedCurrent == sortedTarget && currentKeys != targetKeys)
+        {
+            QList<QWidget*> all = items;
+
+            for (QWidget *item : std::as_const(all))
+            {
+                cat->forgetMultiSelected(item);
+
+                if (auto *card = qobject_cast<AnimeCardWidget*>(item))
+                    cat->takeCard(card);
+                else if (auto *folder = qobject_cast<FolderCardWidget*>(item))
+                    cat->takeFolder(folder);
+
+                item->hide();
+
+                QPointer<QWidget> guard(item);
+
+                QTimer::singleShot(0, this, [guard]() {
+                    if (guard)
+                        guard->deleteLater();
+                });
+            }
+
+            for (int i = 0; i < targetObjects.size(); ++i)
+                pasteItemsInto(cat, QJsonArray{ targetObjects.at(i) }, i);
+
+            cat->relayout();
+            return;
+        }
+    }
+
     QHash<QString, int> allowed;
 
     for (const QString &key : std::as_const(targetKeys))
