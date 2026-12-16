@@ -213,6 +213,52 @@ QString listWidgetStyle()
         ;
 }
 
+
+
+// ============================================================
+// Подсветка кнопок без опоры на :hover
+// ============================================================
+//
+// Qt может «потерять» состояние :hover (например, после скрытия оверлея).
+// Поэтому все правила :hover дублируются как [apphover="true"] —
+// этим свойством управляет наше приложение.
+
+QString withHoverProperty(const QString &qss)
+{
+    QString result = qss;
+
+    int pos = 0;
+
+    while (pos < qss.size())
+    {
+        const int open = qss.indexOf('{', pos);
+
+        if (open < 0)
+            break;
+
+        const int close = qss.indexOf('}', open);
+
+        if (close < 0)
+            break;
+
+        const QString header = qss.mid(pos, open - pos).trimmed();
+        const QString body = qss.mid(open + 1, close - open - 1);
+
+        if (header.contains(QLatin1String(":hover")))
+        {
+            QString pseudo = header;
+            pseudo.replace(QLatin1String(":hover"),
+                           QLatin1String("[apphover=\"true\"]"));
+
+            result += QStringLiteral("\n%1 { %2 }").arg(pseudo, body);
+        }
+
+        pos = close + 1;
+    }
+
+    return result;
+}
+
 QString dialogButtonStyle()
 {
     return QString(

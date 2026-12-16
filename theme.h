@@ -112,6 +112,10 @@ QString lineEditStyle();
 QString listWidgetStyle();
 QString dialogButtonStyle();
 
+// Дублирует все правила :hover в виде [apphover="true"] —
+// чтобы подсветкой можно было управлять самим, не полагаясь на :hover
+QString withHoverProperty(const QString &qss);
+
 // Кнопки основного окна
 QString newListButtonStyle();
 QString authButtonStyle();

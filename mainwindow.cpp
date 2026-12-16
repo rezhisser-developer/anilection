@@ -21,6 +21,8 @@
 #include "settingsdialog.h"
 
 #include <algorithm>
+#include <QStyle>
+#include <QTime>
 #include <QCryptographicHash>
 #include <QApplication>
 #include <QPainter>
@@ -258,9 +260,6 @@ public:
     explicit HoverTracker(QObject *parent = nullptr)
         : QObject(parent)
     {
-        // Опрашиваем курсор таймером: события мыши могут съедаться
-        // фильтрами других виджетов (рамка выделения, перенос пачки),
-        // а таймер работает всегда.
         m_timer.setInterval(40);
 
         connect(&m_timer, &QTimer::timeout, this, [this]() {
@@ -276,16 +275,6 @@ public:
             {
                 m_lastPos = pos;
                 updateHover();
-                return;
-            }
-
-            // Курсор стоит на месте, но Qt мог «сбросить» наведение
-            // своим событием Leave — возвращаем подсветку, иначе она
-            // пропадает через раз
-            if (m_hovered && !m_hovered->testAttribute(Qt::WA_UnderMouse))
-            {
-                m_hovered->setAttribute(Qt::WA_UnderMouse, true);
-                m_hovered->update();
             }
         });
 
@@ -293,30 +282,35 @@ public:
     }
 
 private:
+    // Подсветка управляется своим свойством apphover, а не Qt-шным :hover:
+    // Qt иногда «сбрасывает» :hover, и кнопка остаётся без подсветки.
+    static void applyHover(QWidget *w, bool on)
+    {
+        if (!w)
+            return;
+
+        if (w->property("apphover").toBool() == on)
+            return;
+
+        w->setProperty("apphover", on);
+        w->style()->unpolish(w);
+        w->style()->polish(w);
+        w->update();
+    }
+
     void updateHover()
     {
         QWidget *under = QApplication::widgetAt(QCursor::pos());
 
-        // Пропускаем прозрачные для мыши обёртки и картинки
         while (under && under->testAttribute(Qt::WA_TransparentForMouseEvents))
             under = under->parentWidget();
 
         if (under == m_hovered)
             return;
 
-        if (m_hovered)
-        {
-            m_hovered->setAttribute(Qt::WA_UnderMouse, false);
-            m_hovered->update();
-        }
-
+        applyHover(m_hovered, false);
         m_hovered = under;
-
-        if (m_hovered)
-        {
-            m_hovered->setAttribute(Qt::WA_UnderMouse, true);
-            m_hovered->update();
-        }
+        applyHover(m_hovered, true);
     }
 
     QTimer m_timer;
@@ -695,7 +689,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_filterButton->setFocusPolicy(Qt::NoFocus);
     m_filterButton->setFixedHeight(searchRowHeight);
     m_filterButton->setCursor(Qt::PointingHandCursor);
-    m_filterButton->setStyleSheet(Theme::dialogButtonStyle());
+    m_filterButton->setStyleSheet(Theme::withHoverProperty(Theme::dialogButtonStyle()));
     m_filterButton->setToolTip("Отбор карточек по жанрам, студиям и году");
 
     searchRow->addWidget(m_filterButton);
@@ -706,7 +700,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_statsButton->setCursor(Qt::PointingHandCursor);
     m_statsButton->setFixedHeight(searchRowHeight);
     m_statsButton->setToolTip("Статистика коллекции и профиль Shikimori");
-    m_statsButton->setStyleSheet(Theme::dialogButtonStyle());
+    m_statsButton->setStyleSheet(Theme::withHoverProperty(Theme::dialogButtonStyle()));
 
     connect(m_statsButton, &QPushButton::clicked, this, [this]() {
         showStatistics();

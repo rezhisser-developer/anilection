@@ -178,7 +178,7 @@ void ListDropButton::applyStyle()
     }
     else
     {
-        setStyleSheet(Theme::listDropButtonStyle());
+        setStyleSheet(Theme::withHoverProperty(Theme::listDropButtonStyle()));
     }
 }
 

@@ -60,7 +60,7 @@ AnimeListView::AnimeListView(QWidget *parent)
     addCatButton->setFixedHeight(40);
     addCatButton->setCursor(Qt::PointingHandCursor);
     addCatButton->setFocusPolicy(Qt::NoFocus);
-    addCatButton->setStyleSheet(Theme::addCategoryButtonStyle());
+    addCatButton->setStyleSheet(Theme::withHoverProperty(Theme::addCategoryButtonStyle()));
 
     connect(addCatButton, &QPushButton::clicked,
             this, &AnimeListView::onAddCategoryClicked);
@@ -72,7 +72,7 @@ AnimeListView::AnimeListView(QWidget *parent)
     m_editCategoriesButton->setFixedHeight(40);
     m_editCategoriesButton->setCursor(Qt::PointingHandCursor);
     m_editCategoriesButton->setFocusPolicy(Qt::NoFocus);
-    m_editCategoriesButton->setStyleSheet(Theme::addCategoryButtonStyle());
+    m_editCategoriesButton->setStyleSheet(Theme::withHoverProperty(Theme::addCategoryButtonStyle()));
     m_editCategoriesButton->setToolTip(
         QStringLiteral("Правка названий и перетаскивание категорий"));
 
@@ -91,7 +91,7 @@ AnimeListView::AnimeListView(QWidget *parent)
     m_hideCardsButton->setFixedHeight(40);
     m_hideCardsButton->setCursor(Qt::PointingHandCursor);
     m_hideCardsButton->setFocusPolicy(Qt::NoFocus);
-    m_hideCardsButton->setStyleSheet(Theme::addCategoryButtonStyle());
+    m_hideCardsButton->setStyleSheet(Theme::withHoverProperty(Theme::addCategoryButtonStyle()));
     m_hideCardsButton->setToolTip(
         QStringLiteral("Свернуть карточки — удобнее менять порядок категорий"));
     m_hideCardsButton->setMinimumWidth(
