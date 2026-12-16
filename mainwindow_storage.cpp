@@ -935,6 +935,9 @@ void MainWindow::restoreFromSnapshot(const QJsonObject &root)
             m_listsLayout->removeWidget(entry.button);
             entry.button->hide();
             entry.button->deleteLater();
+
+            m_listsLayout->invalidate();
+            m_listsLayout->activate();
         }
 
         if (entry.view)

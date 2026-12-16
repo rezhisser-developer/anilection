@@ -2163,6 +2163,12 @@ void MainWindow::deleteList(ListDropButton *button)
 
     m_lists.removeAt(idx);
 
+    // Скрываем и пересчитываем раскладку сразу: иначе на месте удалённого
+    // списка до следующего события остаётся пустое место
+    btn->hide();
+    m_listsLayout->invalidate();
+    m_listsLayout->activate();
+
     btn->deleteLater();
     view->deleteLater();
 
