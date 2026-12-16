@@ -312,8 +312,17 @@ void MainWindow::writeCollectionFile(const QJsonObject &root)
 
     const QString path = collectionFilePath();
 
+    const QByteArray data = QJsonDocument(root).toJson(QJsonDocument::Indented);
+
+    // Если содержимое не изменилось — не пишем и не копируем резервные копии
+    static QByteArray lastWritten;
+    if (data == lastWritten)
+        return;
+
     // Страховка: предыдущая версия файла остаётся рядом как .backup,
-    // а ещё копии складываются в папку backups (последние 10)
+    // а ещё копии складываются в папку backups (последние 10).
+    // Копию в backups делаем не чаще раза в минуту — при частых действиях
+    // (перенос, переименование) это заметная экономия диска
     if (QFile::exists(path))
     {
         const QString backupPath = path + QStringLiteral(".backup");
@@ -321,7 +330,14 @@ void MainWindow::writeCollectionFile(const QJsonObject &root)
         QFile::remove(backupPath);
         QFile::copy(path, backupPath);
 
-        rotateBackups(path);
+        static QDateTime lastRotate;
+        const QDateTime now = QDateTime::currentDateTime();
+
+        if (!lastRotate.isValid() || lastRotate.msecsTo(now) >= 60000)
+        {
+            rotateBackups(path);
+            lastRotate = now;
+        }
     }
 
     // QSaveFile пишет во временный файл и подменяет его атомарно:
@@ -334,12 +350,12 @@ void MainWindow::writeCollectionFile(const QJsonObject &root)
         return;
     }
 
-    file.write(
-        QJsonDocument(root).toJson(QJsonDocument::Indented)
-        );
+    file.write(data);
 
     if (!file.commit())
         qWarning() << "Не могу сохранить файл:" << file.errorString();
+    else
+        lastWritten = data;
 }
 
 // ============================================================
